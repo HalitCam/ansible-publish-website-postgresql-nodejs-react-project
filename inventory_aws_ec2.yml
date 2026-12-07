@@ -1,0 +1,21 @@
+plugin: amazon.aws.aws_ec2
+regions:
+  - us-east-1
+
+# Only the servers of this project, only running ones
+filters:
+  tag:stack: ansible_project
+  instance-state-name: running
+
+# Host names from the Name tag: ansible_control, ansible_postgresql ...
+hostnames:
+  - tag:Name
+
+# Groups from tags: _ansible_postgresql, _ansible_nodejs, _ansible_react, _ansible_control, _development
+keyed_groups:
+  - key: tags.Name
+  - key: tags.environment
+
+# Same VPC: connect over the private IP
+compose:
+  ansible_host: private_ip_address

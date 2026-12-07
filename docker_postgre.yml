@@ -1,0 +1,66 @@
+- name: db configuration
+  hosts: node-1-db-halit
+  become: yes
+  vars_files: 
+    - secret.yml
+  tasks:
+    - name: remove old docker instaliation
+      ansible.builtin.dnf:
+        state: absent 
+        name:
+          - docker
+          - docker-client
+          - docker-client-latest
+          - docker-common
+          - docker-latest
+          - docker-latest-logrotate
+          - docker-logrotate
+          - docker-engine
+          - podman
+          - runc
+
+    - name: docker instaliation
+      ansible.builtin.dnf:
+        name: docker
+        state: present
+        update_cache: true
+    - name: docker start and enable
+      ansible.builtin.service:
+        name: docker 
+        state: started
+        enabled: true
+    - name: to add docker group
+      ansible.builtin.user:
+        name: ec2-user
+        groups: docker
+        append: true
+# ---------------------------------------------  
+    - name: copy db folder
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/database"
+        dest: /home/ec2-user/
+
+    - name: build db docker image
+      community.docker.docker_image:
+        name: clarusway/postgre
+        source: build
+        build:
+          path: /home/ec2-user/database/
+
+    - name: to run container db
+      community.docker.docker_container:
+        name: cw_postgre
+        image: clarusway/postgre
+        state: started
+        restart_policy: always
+        recreate: true
+        env:
+          POSTGRES_PASSWORD: "{{ db_password }}" 
+        ports:
+          - "5432:5432"
+        volumes:
+          - /db-data:/var/lib/postgresql/data
+  
+        
+
+        

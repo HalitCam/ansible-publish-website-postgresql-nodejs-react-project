@@ -1,0 +1,60 @@
+- name: react-frontend configuration
+  hosts: node-3-client-halit
+  become: yes
+  tasks:
+    - name: remove old docker instaliation
+      ansible.builtin.dnf:
+        state: absent 
+        name:
+          - docker
+          - docker-client
+          - docker-client-latest
+          - docker-common
+          - docker-latest
+          - docker-latest-logrotate
+          - docker-logrotate
+          - docker-engine
+          - podman
+          - runc
+
+    - name: docker instaliation
+      ansible.builtin.dnf:
+        name: docker
+        state: present
+        update_cache: true
+    - name: docker start and enable
+      ansible.builtin.service:
+        name: docker 
+        state: started
+        enabled: true
+    - name: to add docker group
+      ansible.builtin.user:
+        name: ec2-user
+        groups: docker
+        append: true
+# -------------------------------------
+    - name: copy client folder
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/client"
+        dest: /home/ec2-user/
+
+    - name: build client docker image
+      community.docker.docker_image:
+        name: clarusway/client
+        source: build
+        force_source: true
+        build:
+          path: /home/ec2-user/client/
+
+    - name: to run container client
+      community.docker.docker_container:
+        name: cw_client
+        image: clarusway/client
+        state: started
+        restart_policy: always
+        recreate: true
+        ports:
+          - "80:3000"
+        
+
+        
